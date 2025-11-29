@@ -6,7 +6,6 @@ import {
   CreditCard, 
   SlidersHorizontal, 
   Bell,
-  Sparkles,
   TrendingUp
 } from 'lucide-react';
 import { motion } from 'framer-motion';
@@ -16,7 +15,7 @@ const navItems = [
   { path: '/map', icon: Map, label: 'Route Explorer', description: 'Global Map' },
   { path: '/strategies', icon: CreditCard, label: 'Strategies', description: 'Route Cards' },
   { path: '/scenarios', icon: SlidersHorizontal, label: 'Scenario Lab', description: 'What-If Analysis' },
-  { path: '/watchlist', icon: Bell, label: 'Watchlist', description: 'Alerts & Intel' },
+  { path: '/taxism', icon: Bell, label: 'Taxism', description: 'Tax Optimization' },
 ];
 
 export const Sidebar = () => {
@@ -28,8 +27,8 @@ export const Sidebar = () => {
       <div className="p-6 border-b border-border">
         <NavLink to="/" className="flex items-center gap-3 group">
           <div className="relative">
-            <div className="w-10 h-10 rounded-xl bg-primary/20 flex items-center justify-center group-hover:bg-primary/30 transition-colors">
-              <Sparkles className="w-5 h-5 text-primary" />
+            <div className="w-10 h-10 rounded-xl bg-primary/20 flex items-center justify-center group-hover:bg-primary/30 transition-colors overflow-hidden">
+              <img src="/logo.jpg" alt="Fluxara Logo" className="w-full h-full object-cover" />
             </div>
             <div className="absolute -bottom-1 -right-1 w-3 h-3 rounded-full bg-success animate-pulse" />
           </div>
@@ -80,27 +79,10 @@ export const Sidebar = () => {
         })}
       </nav>
 
-      {/* Stats Card */}
-      <div className="p-4 border-t border-border">
-        <div className="glass rounded-xl p-4">
-          <div className="flex items-center gap-2 mb-3">
-            <TrendingUp className="w-4 h-4 text-success" />
-            <span className="text-xs font-medium text-foreground">Today's Savings</span>
-          </div>
-          <div className="flex items-baseline gap-1">
-            <span className="text-2xl font-bold text-gradient">$247K</span>
-            <span className="text-xs text-success">+23%</span>
-          </div>
-          <p className="text-xs text-muted-foreground mt-1">Across 14 optimized routes</p>
-        </div>
-      </div>
+
 
       {/* Footer */}
-      <div className="p-4 border-t border-border">
-        <p className="text-xs text-muted-foreground text-center">
-          TRAE Hackathon 2025 · Hyderabad
-        </p>
-      </div>
+      
     </aside>
   );
 };

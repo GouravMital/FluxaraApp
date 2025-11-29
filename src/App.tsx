@@ -8,7 +8,7 @@ import CopilotChat from "./pages/CopilotChat";
 import RouteExplorer from "./pages/RouteExplorer";
 import Strategies from "./pages/Strategies";
 import ScenarioLab from "./pages/ScenarioLab";
-import Watchlist from "./pages/Watchlist";
+import Taxism from "./pages/Taxism";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -25,7 +25,7 @@ const App = () => (
             <Route path="/map" element={<RouteExplorer />} />
             <Route path="/strategies" element={<Strategies />} />
             <Route path="/scenarios" element={<ScenarioLab />} />
-            <Route path="/watchlist" element={<Watchlist />} />
+            <Route path="/taxism" element={<Taxism />} />
           </Route>
           <Route path="*" element={<NotFound />} />
         </Routes>

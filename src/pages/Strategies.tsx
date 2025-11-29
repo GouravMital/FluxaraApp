@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { motion } from 'framer-motion';
+import { useNavigate } from 'react-router-dom';
 import { StrategyCard } from '@/components/cards/StrategyCard';
 import { computedRoutes, type Route } from '@/data/routes';
 import { Button } from '@/components/ui/button';
@@ -16,6 +17,7 @@ import {
 import { cn } from '@/lib/utils';
 
 export default function Strategies() {
+  const navigate = useNavigate();
   const [selectedRoute, setSelectedRoute] = useState<Route | null>(null);
   const [transferAmount, setTransferAmount] = useState(1000000);
 
@@ -25,6 +27,19 @@ export default function Strategies() {
     const savingsPercent = ((directCost - routeCost) / directCost) * 100;
     const savingsAmount = (transferAmount * savingsPercent) / 100;
     return { percent: savingsPercent.toFixed(1), amount: savingsAmount };
+  };
+
+  const handleSelectRoute = (route: Route) => {
+    setSelectedRoute(route);
+    
+    // Navigate to RouteExplorer with the selected route
+    navigate('/map', { 
+      state: { 
+        selectedRoute: route,
+        transferAmount: transferAmount,
+        fromStrategies: true
+      } 
+    });
   };
 
   return (
@@ -46,11 +61,60 @@ export default function Strategies() {
             </div>
             
             <div className="flex items-center gap-2">
-              <Button variant="outline" size="sm">
+              <Button 
+                variant="outline" 
+                size="sm"
+                onClick={() => {
+                  const data = {
+                    transferAmount,
+                    selectedRoute: selectedRoute,
+                    routes: computedRoutes.map(route => ({
+                      name: route.name,
+                      path: route.path,
+                      risk: route.totalRisk,
+                      cost: route.totalCost,
+                      time: route.totalTime,
+                      savings: calculateSavings(route).percent,
+                      savingsAmount: calculateSavings(route).amount
+                    })),
+                    timestamp: new Date().toISOString()
+                  };
+                  
+                  const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+                  const url = URL.createObjectURL(blob);
+                  const a = document.createElement('a');
+                  a.href = url;
+                  a.download = `strategy-analysis-${new Date().toISOString().split('T')[0]}.json`;
+                  document.body.appendChild(a);
+                  a.click();
+                  document.body.removeChild(a);
+                  URL.revokeObjectURL(url);
+                }}
+              >
                 <Download className="w-4 h-4 mr-2" />
                 Export
               </Button>
-              <Button variant="outline" size="sm">
+              <Button 
+                variant="outline" 
+                size="sm"
+                onClick={() => {
+                  const shareData = {
+                    title: 'Fluxara Route Strategy Analysis',
+                    text: `Transfer Amount: $${(transferAmount/1000000).toFixed(1)}M USD → INR\nBest Route: ${selectedRoute?.name || 'Not selected'}\nEstimated Savings: ${selectedRoute ? calculateSavings(selectedRoute).percent + '%' : 'N/A'}`,
+                    url: window.location.href
+                  };
+                  
+                  if (navigator.share) {
+                    navigator.share(shareData);
+                  } else {
+                    // Fallback: copy to clipboard
+                    const text = `${shareData.title}\n${shareData.text}\n${shareData.url}`;
+                    navigator.clipboard.writeText(text).then(() => {
+                      alert('Strategy analysis copied to clipboard!');
+                    });
+                  }
+                }}
+              >
                 <Share2 className="w-4 h-4 mr-2" />
                 Share
               </Button>
@@ -99,8 +163,9 @@ export default function Strategies() {
               key={route.id}
               route={route}
               index={index}
-              onSelect={setSelectedRoute}
+              onSelect={handleSelectRoute}
               isSelected={selectedRoute?.id === route.id}
+              transferAmount={transferAmount}
             />
           ))}
         </div>

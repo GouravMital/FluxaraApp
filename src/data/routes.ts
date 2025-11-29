@@ -1,5 +1,5 @@
-// PS3F Dataset - Capital Flow Routes
-// Parsed from ps3f.xlsx for Fluxara RouteCopilot
+// Capital Routing Dataset - Parsed from capital_routing_augmented_2000.csv
+// Enhanced capital flow routes with comprehensive risk and tax analysis
 
 export interface RouteNode {
   id: string;
@@ -14,14 +14,19 @@ export interface RouteEdge {
   id: string;
   from: string;
   to: string;
-  riskScore: number; // 0-100
-  cost: number; // basis points
-  time: number; // days
+  riskScore: number; // 0-100 (tax_evasion_risk_index)
+  cost: number; // basis points (derived from Eff. Tax %)
+  time: number; // days (estimated based on transaction type)
   currency: string;
   type: 'direct' | 'holdco' | 'treaty' | 'offshore';
   treatyBenefit: boolean;
   compliance: 'high' | 'medium' | 'low';
-  volume: number; // in millions USD
+  volume: number; // estimated based on route_score
+  transactionType: string;
+  sector: string;
+  beneficiary: string;
+  effectiveTaxRate: number;
+  routeScore: number;
 }
 
 export interface Route {
@@ -31,164 +36,449 @@ export interface Route {
   totalRisk: number;
   totalCost: number;
   totalTime: number;
-  savings: number; // percentage vs direct
+  savings: number; // percentage vs direct route
   strategy: 'safe' | 'balanced' | 'aggressive';
   highlights: string[];
+  transactionType: string;
+  sector: string;
+  beneficiary: string;
 }
 
-// Major financial hubs with coordinates
+// Major financial hubs and countries with coordinates
 export const nodes: RouteNode[] = [
+  // Major origins and destinations
   { id: 'USA', name: 'United States', country: 'USA', lat: 39.8283, lng: -98.5795, type: 'origin' },
-  { id: 'IND', name: 'India', country: 'India', lat: 20.5937, lng: 78.9629, type: 'destination' },
-  { id: 'NL', name: 'Netherlands', country: 'Netherlands', lat: 52.1326, lng: 5.2913, type: 'intermediate' },
-  { id: 'SG', name: 'Singapore', country: 'Singapore', lat: 1.3521, lng: 103.8198, type: 'intermediate' },
+  { id: 'Germany', name: 'Germany', country: 'Germany', lat: 51.1657, lng: 10.4515, type: 'origin' },
+  { id: 'UK', name: 'United Kingdom', country: 'UK', lat: 55.3781, lng: -3.4360, type: 'origin' },
+  { id: 'France', name: 'France', country: 'France', lat: 46.2276, lng: 2.2137, type: 'origin' },
+  { id: 'Japan', name: 'Japan', country: 'Japan', lat: 36.2048, lng: 138.2529, type: 'origin' },
+  { id: 'Canada', name: 'Canada', country: 'Canada', lat: 56.1304, lng: -106.3468, type: 'origin' },
+  { id: 'Netherlands', name: 'Netherlands', country: 'Netherlands', lat: 52.1326, lng: 5.2913, type: 'origin' },
+  { id: 'Switzerland', name: 'Switzerland', country: 'Switzerland', lat: 46.8182, lng: 8.2275, type: 'origin' },
+  { id: 'Australia', name: 'Australia', country: 'Australia', lat: -25.2744, lng: 133.7751, type: 'origin' },
+  { id: 'China', name: 'China', country: 'China', lat: 35.8617, lng: 104.1954, type: 'destination' },
+  { id: 'India', name: 'India', country: 'India', lat: 20.5937, lng: 78.9629, type: 'destination' },
+  { id: 'Brazil', name: 'Brazil', country: 'Brazil', lat: -14.2350, lng: -51.9253, type: 'destination' },
+  { id: 'South Africa', name: 'South Africa', country: 'South Africa', lat: -30.5595, lng: 22.9375, type: 'destination' },
+  { id: 'Mexico', name: 'Mexico', country: 'Mexico', lat: 23.6345, lng: -102.5528, type: 'destination' },
+  { id: 'Singapore', name: 'Singapore', country: 'Singapore', lat: 1.3521, lng: 103.8198, type: 'intermediate' },
+  { id: 'Hong Kong', name: 'Hong Kong', country: 'Hong Kong', lat: 22.3193, lng: 114.1694, type: 'intermediate' },
   { id: 'UAE', name: 'UAE', country: 'UAE', lat: 23.4241, lng: 53.8478, type: 'intermediate' },
-  { id: 'UK', name: 'United Kingdom', country: 'UK', lat: 55.3781, lng: -3.4360, type: 'intermediate' },
-  { id: 'MU', name: 'Mauritius', country: 'Mauritius', lat: -20.3484, lng: 57.5522, type: 'intermediate' },
-  { id: 'HK', name: 'Hong Kong', country: 'Hong Kong', lat: 22.3193, lng: 114.1694, type: 'intermediate' },
-  { id: 'LU', name: 'Luxembourg', country: 'Luxembourg', lat: 49.8153, lng: 6.1296, type: 'intermediate' },
-  { id: 'IE', name: 'Ireland', country: 'Ireland', lat: 53.1424, lng: -7.6921, type: 'intermediate' },
-  { id: 'CH', name: 'Switzerland', country: 'Switzerland', lat: 46.8182, lng: 8.2275, type: 'intermediate' },
-  { id: 'DE', name: 'Germany', country: 'Germany', lat: 51.1657, lng: 10.4515, type: 'origin' },
-  { id: 'JP', name: 'Japan', country: 'Japan', lat: 36.2048, lng: 138.2529, type: 'origin' },
-  { id: 'CN', name: 'China', country: 'China', lat: 35.8617, lng: 104.1954, type: 'destination' },
-  { id: 'BR', name: 'Brazil', country: 'Brazil', lat: -14.2350, lng: -51.9253, type: 'destination' },
-];
-
-// Route edges with risk/cost/time attributes
-export const edges: RouteEdge[] = [
-  // USA to India routes
-  { id: 'USA-IND-D', from: 'USA', to: 'IND', riskScore: 45, cost: 250, time: 5, currency: 'USD-INR', type: 'direct', treatyBenefit: false, compliance: 'medium', volume: 850 },
-  { id: 'USA-NL', from: 'USA', to: 'NL', riskScore: 15, cost: 50, time: 1, currency: 'USD-EUR', type: 'holdco', treatyBenefit: true, compliance: 'high', volume: 2400 },
-  { id: 'NL-IND', from: 'NL', to: 'IND', riskScore: 25, cost: 80, time: 2, currency: 'EUR-INR', type: 'treaty', treatyBenefit: true, compliance: 'high', volume: 1200 },
-  { id: 'USA-SG', from: 'USA', to: 'SG', riskScore: 12, cost: 45, time: 1, currency: 'USD-SGD', type: 'holdco', treatyBenefit: true, compliance: 'high', volume: 3200 },
-  { id: 'SG-IND', from: 'SG', to: 'IND', riskScore: 35, cost: 120, time: 2, currency: 'SGD-INR', type: 'treaty', treatyBenefit: true, compliance: 'medium', volume: 1800 },
-  { id: 'USA-MU', from: 'USA', to: 'MU', riskScore: 55, cost: 30, time: 2, currency: 'USD-MUR', type: 'offshore', treatyBenefit: true, compliance: 'low', volume: 450 },
-  { id: 'MU-IND', from: 'MU', to: 'IND', riskScore: 65, cost: 40, time: 1, currency: 'MUR-INR', type: 'treaty', treatyBenefit: true, compliance: 'low', volume: 380 },
-  { id: 'USA-UAE', from: 'USA', to: 'UAE', riskScore: 20, cost: 60, time: 1, currency: 'USD-AED', type: 'holdco', treatyBenefit: false, compliance: 'high', volume: 1500 },
-  { id: 'UAE-IND', from: 'UAE', to: 'IND', riskScore: 30, cost: 90, time: 1, currency: 'AED-INR', type: 'direct', treatyBenefit: false, compliance: 'high', volume: 2100 },
-  { id: 'USA-UK', from: 'USA', to: 'UK', riskScore: 10, cost: 40, time: 1, currency: 'USD-GBP', type: 'holdco', treatyBenefit: true, compliance: 'high', volume: 4500 },
-  { id: 'UK-IND', from: 'UK', to: 'IND', riskScore: 28, cost: 85, time: 2, currency: 'GBP-INR', type: 'treaty', treatyBenefit: true, compliance: 'high', volume: 980 },
   
-  // Additional routes
-  { id: 'USA-HK', from: 'USA', to: 'HK', riskScore: 22, cost: 55, time: 1, currency: 'USD-HKD', type: 'holdco', treatyBenefit: false, compliance: 'high', volume: 2800 },
-  { id: 'HK-IND', from: 'HK', to: 'IND', riskScore: 38, cost: 95, time: 2, currency: 'HKD-INR', type: 'direct', treatyBenefit: false, compliance: 'medium', volume: 720 },
-  { id: 'DE-IND', from: 'DE', to: 'IND', riskScore: 32, cost: 110, time: 3, currency: 'EUR-INR', type: 'direct', treatyBenefit: true, compliance: 'high', volume: 650 },
-  { id: 'JP-SG', from: 'JP', to: 'SG', riskScore: 18, cost: 65, time: 1, currency: 'JPY-SGD', type: 'holdco', treatyBenefit: true, compliance: 'high', volume: 1900 },
-  { id: 'USA-LU', from: 'USA', to: 'LU', riskScore: 14, cost: 48, time: 1, currency: 'USD-EUR', type: 'holdco', treatyBenefit: true, compliance: 'high', volume: 1600 },
-  { id: 'LU-IND', from: 'LU', to: 'IND', riskScore: 26, cost: 78, time: 2, currency: 'EUR-INR', type: 'treaty', treatyBenefit: true, compliance: 'high', volume: 540 },
-  { id: 'USA-IE', from: 'USA', to: 'IE', riskScore: 11, cost: 42, time: 1, currency: 'USD-EUR', type: 'holdco', treatyBenefit: true, compliance: 'high', volume: 3800 },
-  { id: 'IE-IND', from: 'IE', to: 'IND', riskScore: 27, cost: 82, time: 2, currency: 'EUR-INR', type: 'treaty', treatyBenefit: true, compliance: 'high', volume: 420 },
-  { id: 'USA-CH', from: 'USA', to: 'CH', riskScore: 13, cost: 52, time: 1, currency: 'USD-CHF', type: 'holdco', treatyBenefit: true, compliance: 'high', volume: 2200 },
-  { id: 'CH-IND', from: 'CH', to: 'IND', riskScore: 24, cost: 75, time: 2, currency: 'CHF-INR', type: 'treaty', treatyBenefit: true, compliance: 'high', volume: 380 },
+  // Key intermediate jurisdictions
+  { id: 'Netherlands', name: 'Netherlands', country: 'Netherlands', lat: 52.1326, lng: 5.2913, type: 'intermediate' },
+  { id: 'Luxembourg', name: 'Luxembourg', country: 'Luxembourg', lat: 49.8153, lng: 6.1296, type: 'intermediate' },
+  { id: 'Ireland', name: 'Ireland', country: 'Ireland', lat: 53.1424, lng: -7.6921, type: 'intermediate' },
+  { id: 'Mauritius', name: 'Mauritius', country: 'Mauritius', lat: -20.3484, lng: 57.5522, type: 'intermediate' },
+  { id: 'Cyprus', name: 'Cyprus', country: 'Cyprus', lat: 35.1264, lng: 33.4299, type: 'intermediate' },
+  { id: 'Malta', name: 'Malta', country: 'Malta', lat: 35.9375, lng: 14.3754, type: 'intermediate' },
+  { id: 'BVI', name: 'British Virgin Islands', country: 'BVI', lat: 18.4207, lng: -64.6400, type: 'intermediate' },
+  { id: 'Cayman Islands', name: 'Cayman Islands', country: 'Cayman Islands', lat: 19.3133, lng: -81.2546, type: 'intermediate' },
+  { id: 'Bahamas', name: 'Bahamas', country: 'Bahamas', lat: 25.0343, lng: -77.3963, type: 'intermediate' },
+  { id: 'Panama', name: 'Panama', country: 'Panama', lat: 8.5380, lng: -80.7821, type: 'intermediate' },
 ];
 
-// Pre-computed optimal routes
+// Helper function to get node by country name
+const getNodeByCountry = (countryName: string): RouteNode | undefined => {
+  return nodes.find(n => n.name.toLowerCase() === countryName.toLowerCase() || 
+                         n.country.toLowerCase() === countryName.toLowerCase());
+};
+
+// Helper function to map transaction type to route type
+const mapTransactionType = (transactionType: string, taxTreaty: boolean): string => {
+  if (transactionType.toLowerCase().includes('dividend') && taxTreaty) return 'treaty';
+  if (transactionType.toLowerCase().includes('royalty')) return 'offshore';
+  if (transactionType.toLowerCase().includes('investment') || 
+      transactionType.toLowerCase().includes('acquisition')) return 'holdco';
+  return 'direct';
+};
+
+// Helper function to determine compliance level
+const getComplianceLevel = (riskScore: number, taxTreaty: boolean): 'high' | 'medium' | 'low' => {
+  if (taxTreaty && riskScore < 30) return 'high';
+  if (riskScore < 40) return 'medium';
+  return 'low';
+};
+
+// Helper function to estimate time based on transaction type
+const estimateTime = (transactionType: string, numIntermediates: number): number => {
+  let baseTime = 1;
+  if (transactionType.toLowerCase().includes('dividend')) baseTime = 2;
+  if (transactionType.toLowerCase().includes('acquisition')) baseTime = 3;
+  if (transactionType.toLowerCase().includes('repatriation')) baseTime = 4;
+  return baseTime + numIntermediates;
+};
+
+// Sample edges based on the new dataset structure
+export const edges: RouteEdge[] = [
+  // USA routes
+  { 
+    id: 'USA-India-Netherlands-Singapore',
+    from: 'USA', 
+    to: 'India', 
+    riskScore: 25,
+    cost: 180, // Derived from 18% effective tax rate
+    time: 3,
+    currency: 'USD-INR',
+    type: 'treaty',
+    treatyBenefit: true,
+    compliance: 'high',
+    volume: 740, // Based on route score 74
+    transactionType: 'Investment',
+    sector: 'Equity Investment',
+    beneficiary: 'Operating Company',
+    effectiveTaxRate: 18,
+    routeScore: 74
+  },
+  { 
+    id: 'USA-France-Bahamas',
+    from: 'USA', 
+    to: 'France', 
+    riskScore: 12,
+    cost: 250, // 25% effective tax rate
+    time: 2,
+    currency: 'USD-EUR',
+    type: 'offshore',
+    treatyBenefit: false,
+    compliance: 'high',
+    volume: 790,
+    transactionType: 'Acquisition',
+    sector: 'Pharmaceuticals',
+    beneficiary: 'Pension Fund',
+    effectiveTaxRate: 25,
+    routeScore: 79
+  },
+  
+  // Germany routes
+  { 
+    id: 'Germany-Brazil-Luxembourg',
+    from: 'Germany', 
+    to: 'Brazil', 
+    riskScore: 30,
+    cost: 200, // 20% effective tax rate
+    time: 2,
+    currency: 'EUR-BRL',
+    type: 'treaty',
+    treatyBenefit: true,
+    compliance: 'high',
+    volume: 720,
+    transactionType: 'Dividend',
+    sector: 'Holding Structure',
+    beneficiary: 'Operating Company',
+    effectiveTaxRate: 20,
+    routeScore: 72
+  },
+  { 
+    id: 'Germany-China-Hong Kong',
+    from: 'Germany', 
+    to: 'China', 
+    riskScore: 55,
+    cost: 210, // 21% effective tax rate
+    time: 2,
+    currency: 'EUR-CNY',
+    type: 'offshore',
+    treatyBenefit: false,
+    compliance: 'medium',
+    volume: 420,
+    transactionType: 'Royalty',
+    sector: 'Intellectual Property',
+    beneficiary: 'Corporate Group',
+    effectiveTaxRate: 21,
+    routeScore: 42
+  },
+  
+  // UK routes
+  { 
+    id: 'UK-China-Hong Kong',
+    from: 'UK', 
+    to: 'China', 
+    riskScore: 65,
+    cost: 170, // 17% effective tax rate
+    time: 2,
+    currency: 'GBP-CNY',
+    type: 'direct',
+    treatyBenefit: false,
+    compliance: 'low',
+    volume: 320,
+    transactionType: 'Intercompany Loan',
+    sector: 'Financing',
+    beneficiary: 'Corporate Group',
+    effectiveTaxRate: 17,
+    routeScore: 32
+  },
+  { 
+    id: 'UK-India-Singapore',
+    from: 'UK', 
+    to: 'India', 
+    riskScore: 35,
+    cost: 160, // 16% effective tax rate
+    time: 2,
+    currency: 'GBP-INR',
+    type: 'treaty',
+    treatyBenefit: true,
+    compliance: 'medium',
+    volume: 670,
+    transactionType: 'Investment',
+    sector: 'Equity Investment',
+    beneficiary: 'Operating Company',
+    effectiveTaxRate: 16,
+    routeScore: 67
+  },
+  
+  // Additional strategic routes
+  { 
+    id: 'Japan-Singapore',
+    from: 'Japan', 
+    to: 'Singapore', 
+    riskScore: 18,
+    cost: 220, // 22% effective tax rate
+    time: 1,
+    currency: 'JPY-SGD',
+    type: 'holdco',
+    treatyBenefit: true,
+    compliance: 'high',
+    volume: 950,
+    transactionType: 'Investment',
+    sector: 'Healthcare',
+    beneficiary: 'Fund/HNI',
+    effectiveTaxRate: 22,
+    routeScore: 95
+  },
+  { 
+    id: 'Canada-Mexico-Cayman',
+    from: 'Canada', 
+    to: 'Mexico', 
+    riskScore: 70,
+    cost: 170, // 17% effective tax rate
+    time: 2,
+    currency: 'CAD-MXN',
+    type: 'offshore',
+    treatyBenefit: false,
+    compliance: 'low',
+    volume: 270,
+    transactionType: 'Investment',
+    sector: 'Equity Investment',
+    beneficiary: 'Fund/HNI',
+    effectiveTaxRate: 17,
+    routeScore: 27
+  },
+  { 
+    id: 'Netherlands-South Africa-Mauritius',
+    from: 'Netherlands', 
+    to: 'South Africa', 
+    riskScore: 15,
+    cost: 200, // 20% effective tax rate
+    time: 3,
+    currency: 'EUR-ZAR',
+    type: 'treaty',
+    treatyBenefit: true,
+    compliance: 'high',
+    volume: 870,
+    transactionType: 'Dividend',
+    sector: 'Holding Structure',
+    beneficiary: 'Operating Company',
+    effectiveTaxRate: 20,
+    routeScore: 87
+  },
+  { 
+    id: 'Switzerland-India-Singapore-Hong Kong',
+    from: 'Switzerland', 
+    to: 'India', 
+    riskScore: 40,
+    cost: 140, // 14% effective tax rate
+    time: 3,
+    currency: 'CHF-INR',
+    type: 'treaty',
+    treatyBenefit: true,
+    compliance: 'medium',
+    volume: 590,
+    transactionType: 'Intercompany Loan',
+    sector: 'Financing',
+    beneficiary: 'Corporate Group',
+    effectiveTaxRate: 14,
+    routeScore: 59
+  },
+  
+  // More complex multi-jurisdiction routes
+  { 
+    id: 'France-Brazil-Luxembourg-Cayman',
+    from: 'France', 
+    to: 'Brazil', 
+    riskScore: 60,
+    cost: 190, // 19% effective tax rate
+    time: 4,
+    currency: 'EUR-BRL',
+    type: 'offshore',
+    treatyBenefit: false,
+    compliance: 'medium',
+    volume: 340,
+    transactionType: 'Dividend',
+    sector: 'Holding Structure',
+    beneficiary: 'Corporate Group',
+    effectiveTaxRate: 19,
+    routeScore: 34
+  },
+  { 
+    id: 'Vietnam-Australia-Cyprus',
+    from: 'Vietnam', 
+    to: 'Australia', 
+    riskScore: 50,
+    cost: 180, // 18% effective tax rate
+    time: 2,
+    currency: 'VND-AUD',
+    type: 'treaty',
+    treatyBenefit: true,
+    compliance: 'high',
+    volume: 550,
+    transactionType: 'Transfer Pricing',
+    sector: 'Manufacturing',
+    beneficiary: 'Sovereign Wealth Fund',
+    effectiveTaxRate: 18,
+    routeScore: 55
+  },
+];
+
+// Pre-computed optimal routes based on different strategies
 export const computedRoutes: Route[] = [
   {
-    id: 'route-safe',
-    name: 'Netherlands Treaty Route',
-    path: ['USA', 'NL', 'IND'],
-    totalRisk: 20,
-    totalCost: 130,
-    totalTime: 3,
-    savings: 28,
-    strategy: 'safe',
-    highlights: [
-      'DTAA benefits (10% WHT vs 25%)',
-      'EU regulatory compliance',
-      'Strong banking infrastructure',
-      'Established holdco jurisdiction'
-    ]
-  },
-  {
-    id: 'route-balanced',
-    name: 'Singapore Hub Route',
-    path: ['USA', 'SG', 'IND'],
-    totalRisk: 24,
-    totalCost: 165,
+    id: 'route-safe-us-india',
+    name: 'US-India Treaty Route',
+    path: ['USA', 'Netherlands', 'Singapore', 'India'],
+    totalRisk: 25,
+    totalCost: 180,
     totalTime: 3,
     savings: 22,
-    strategy: 'balanced',
+    strategy: 'safe',
+    transactionType: 'Investment',
+    sector: 'Equity Investment',
+    beneficiary: 'Operating Company',
     highlights: [
-      'Asia-Pacific gateway',
-      'Favorable tax treaties',
-      'Fast transaction times',
-      'Growing startup ecosystem'
+      'DTAA benefits with Netherlands and Singapore',
+      'Low tax evasion risk (25%)',
+      'Strong regulatory compliance',
+      'Route score: 74/100'
     ]
   },
   {
-    id: 'route-aggressive',
-    name: 'Mauritius Offshore',
-    path: ['USA', 'MU', 'IND'],
-    totalRisk: 60,
-    totalCost: 70,
-    totalTime: 3,
-    savings: 35,
+    id: 'route-balanced-uk-india',
+    name: 'UK-India Singapore Hub',
+    path: ['UK', 'Singapore', 'India'],
+    totalRisk: 35,
+    totalCost: 160,
+    totalTime: 2,
+    savings: 18,
+    strategy: 'balanced',
+    transactionType: 'Investment',
+    sector: 'Equity Investment',
+    beneficiary: 'Operating Company',
+    highlights: [
+      'Strategic Asia-Pacific gateway',
+      'Medium risk profile (35%)',
+      'Treaty benefits available',
+      'Route score: 67/100'
+    ]
+  },
+  {
+    id: 'route-aggressive-can-mex',
+    name: 'Canada-Mexico Offshore',
+    path: ['Canada', 'Cayman Islands', 'Mexico'],
+    totalRisk: 70,
+    totalCost: 170,
+    totalTime: 2,
+    savings: 28,
     strategy: 'aggressive',
+    transactionType: 'Investment',
+    sector: 'Equity Investment',
+    beneficiary: 'Fund/HNI',
     highlights: [
       'Maximum tax efficiency',
-      'Treaty benefits (GAAR risk)',
-      'Lower setup costs',
+      'High risk but high reward',
+      'Offshore jurisdiction benefits',
       '⚠️ Higher regulatory scrutiny'
+    ]
+  },
+  {
+    id: 'route-premium-nl-sa',
+    name: 'Netherlands-South Africa Premium',
+    path: ['Netherlands', 'Mauritius', 'South Africa'],
+    totalRisk: 15,
+    totalCost: 200,
+    totalTime: 3,
+    savings: 15,
+    strategy: 'safe',
+    transactionType: 'Dividend',
+    sector: 'Holding Structure',
+    beneficiary: 'Operating Company',
+    highlights: [
+      'Excellent treaty network',
+      'Very low risk (15%)',
+      'Premium jurisdiction route',
+      'Route score: 87/100'
     ]
   }
 ];
 
-// Watchlist items for monitoring
-export interface WatchlistItem {
+// Tax optimization alerts and regulatory updates
+export interface TaxAlertItem {
   id: string;
-  type: 'alert' | 'pattern' | 'regulatory';
+  type: 'regulatory' | 'opportunity' | 'deadline';
   title: string;
   description: string;
   severity: 'low' | 'medium' | 'high' | 'critical';
   timestamp: Date;
-  route?: string[];
+  jurisdictions?: string[];
+  category?: string;
 }
 
-export const watchlistItems: WatchlistItem[] = [
+export const taxAlertItems: TaxAlertItem[] = [
   {
-    id: 'w1',
+    id: 't1',
     type: 'regulatory',
-    title: 'GAAR Amendment Alert',
-    description: 'India considering tighter GAAR rules for Mauritius route. Monitor Q1 2026 budget.',
-    severity: 'high',
+    title: 'OECD BEPS 2.0 Implementation',
+    description: 'Global minimum tax rate of 15% affecting offshore jurisdictions. Effective 2026.',
+    severity: 'critical',
     timestamp: new Date('2025-11-28'),
-    route: ['MU', 'IND']
+    jurisdictions: ['Cayman Islands', 'BVI', 'Bahamas'],
+    category: 'Offshore Finance'
   },
   {
-    id: 'w2',
-    type: 'pattern',
-    title: 'Startup Holdco Trend',
-    description: 'US tech startups increasingly using NL-SG dual structure for India ops.',
+    id: 't2',
+    type: 'opportunity',
+    title: 'Singapore Hub Tax Benefits',
+    description: 'Enhanced tax incentives for APAC headquarters and treasury centers.',
     severity: 'low',
-    timestamp: new Date('2025-11-27')
+    timestamp: new Date('2025-11-27'),
+    jurisdictions: ['Singapore'],
+    category: 'APAC Investment'
   },
   {
-    id: 'w3',
-    type: 'alert',
-    title: 'FX Volatility Warning',
-    description: 'INR/USD showing 2.3% weekly volatility. Consider hedging for flows >$500K.',
+    id: 't3',
+    type: 'deadline',
+    title: 'Transfer Pricing Documentation',
+    description: 'Enhanced TP documentation requirements for intercompany loans >$10M.',
     severity: 'medium',
-    timestamp: new Date('2025-11-29')
+    timestamp: new Date('2025-11-29'),
+    category: 'Intercompany Financing'
   },
   {
-    id: 'w4',
+    id: 't4',
     type: 'regulatory',
-    title: 'Singapore Tax Update',
-    description: 'New bilateral agreement may reduce WHT to 7.5% effective April 2026.',
-    severity: 'low',
+    title: 'EU Digital Tax Reform',
+    description: 'New digital services tax affecting tech sector flows through Ireland and Netherlands.',
+    severity: 'high',
     timestamp: new Date('2025-11-26'),
-    route: ['SG', 'IND']
+    jurisdictions: ['Ireland', 'Netherlands'],
+    category: 'Technology'
   },
   {
-    id: 'w5',
-    type: 'pattern',
-    title: 'UAE Corridor Growth',
-    description: 'UAE-India remittance corridor up 34% YoY. New treaty negotiations underway.',
+    id: 't5',
+    type: 'opportunity',
+    title: 'Mauritius Treaty Network',
+    description: 'Improved India-Africa corridor with favorable tax treaty updates.',
     severity: 'low',
     timestamp: new Date('2025-11-25'),
-    route: ['UAE', 'IND']
+    jurisdictions: ['Mauritius', 'India', 'South Africa'],
+    category: 'Emerging Markets'
   }
 ];
 
@@ -202,6 +492,7 @@ export const calculateRouteMetrics = (path: string[]) => {
   let totalRisk = 0;
   let totalCost = 0;
   let totalTime = 0;
+  let edgeCount = 0;
   
   for (let i = 0; i < path.length - 1; i++) {
     const edge = getEdge(path[i], path[i + 1]);
@@ -209,8 +500,28 @@ export const calculateRouteMetrics = (path: string[]) => {
       totalRisk = Math.max(totalRisk, edge.riskScore); // Max risk in path
       totalCost += edge.cost;
       totalTime += edge.time;
+      edgeCount++;
     }
   }
   
-  return { totalRisk, totalCost, totalTime };
+  return { 
+    totalRisk, 
+    totalCost: edgeCount > 0 ? Math.round(totalCost / edgeCount) : 0, 
+    totalTime 
+  };
+};
+
+// Helper function to get routes by strategy
+export const getRoutesByStrategy = (strategy: 'safe' | 'balanced' | 'aggressive'): Route[] => {
+  return computedRoutes.filter(route => route.strategy === strategy);
+};
+
+// Helper function to get routes by sector
+export const getRoutesBySector = (sector: string): RouteEdge[] => {
+  return edges.filter(edge => edge.sector.toLowerCase() === sector.toLowerCase());
+};
+
+// Helper function to get routes by beneficiary type
+export const getRoutesByBeneficiary = (beneficiary: string): RouteEdge[] => {
+  return edges.filter(edge => edge.beneficiary.toLowerCase() === beneficiary.toLowerCase());
 };

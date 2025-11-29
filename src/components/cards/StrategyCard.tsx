@@ -18,6 +18,7 @@ interface StrategyCardProps {
   index: number;
   onSelect?: (route: Route) => void;
   isSelected?: boolean;
+  transferAmount?: number;
 }
 
 const strategyConfig = {
@@ -50,9 +51,17 @@ const strategyConfig = {
   },
 };
 
-export const StrategyCard = ({ route, index, onSelect, isSelected }: StrategyCardProps) => {
+export const StrategyCard = ({ route, index, onSelect, isSelected, transferAmount = 1000000 }: StrategyCardProps) => {
   const config = strategyConfig[route.strategy];
   const Icon = config.icon;
+
+  // Calculate actual savings amount based on transfer amount
+  const calculateSavingsAmount = () => {
+    const savingsPercent = route.savings / 100;
+    return transferAmount * savingsPercent;
+  };
+
+  const savingsAmount = calculateSavingsAmount();
 
   return (
     <motion.div
@@ -134,9 +143,14 @@ export const StrategyCard = ({ route, index, onSelect, isSelected }: StrategyCar
       {/* Savings highlight */}
       <div className="flex items-center gap-2 p-3 rounded-xl bg-success/10 border border-success/20 mb-4">
         <TrendingDown className="w-4 h-4 text-success" />
-        <span className="text-sm font-medium text-success">
-          Est. {route.savings}% savings vs direct transfer
-        </span>
+        <div className="flex flex-col">
+          <span className="text-sm font-medium text-success">
+            Est. {route.savings}% savings vs direct transfer
+          </span>
+          <span className="text-xs text-success/80">
+            Save ${savingsAmount.toLocaleString()}
+          </span>
+        </div>
       </div>
 
       {/* Highlights */}
