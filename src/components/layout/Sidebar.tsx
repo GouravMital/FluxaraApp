@@ -1,17 +1,19 @@
 import { NavLink, useLocation } from 'react-router-dom';
 import { cn } from '@/lib/utils';
 import { 
+  Home,
   MessageSquare, 
   Map, 
   CreditCard, 
   SlidersHorizontal, 
   Bell,
   TrendingUp
-} from 'lucide-react';
+} from "lucide-react";
 import { motion } from 'framer-motion';
 
 const navItems = [
-  { path: '/', icon: MessageSquare, label: 'Copilot', description: 'AI Assistant' },
+  { path: '/', icon: Home, label: 'Home', description: 'Dashboard' },
+  { path: '/chat', icon: MessageSquare, label: 'Copilot', description: 'AI Assistant' },
   { path: '/map', icon: Map, label: 'Route Explorer', description: 'Global Map' },
   { path: '/strategies', icon: CreditCard, label: 'Strategies', description: 'Route Cards' },
   { path: '/scenarios', icon: SlidersHorizontal, label: 'Scenario Lab', description: 'What-If Analysis' },
