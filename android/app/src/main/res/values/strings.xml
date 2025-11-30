@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Fluxara</string>
+    <string name="title_activity_main">Fluxara</string>
+    <string name="package_name">com.fluxara.app</string>
+    <string name="custom_url_scheme">com.fluxara.app</string>
+</resources>

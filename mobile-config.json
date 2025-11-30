@@ -1,0 +1,61 @@
+{
+  "name": "Fluxara",
+  "appName": "Fluxara",
+  "appId": "com.fluxara.app",
+  "version": "1.0.0",
+  "description": "AI-Powered Financial Navigation Platform",
+  "author": "Fluxara Team",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/GouravMital/fluxara-routecopilot"
+  },
+  "platforms": ["android", "ios"],
+  "plugins": {
+    "SplashScreen": {
+      "launchShowDuration": 2000,
+      "launchAutoHide": true,
+      "backgroundColor": "#0f172a",
+      "androidSplashResourceName": "splash",
+      "androidScaleType": "CENTER_CROP",
+      "showSpinner": false,
+      "splashFullScreen": true,
+      "splashImmersive": true
+    },
+    "StatusBar": {
+      "style": "dark",
+      "backgroundColor": "#0f172a",
+      "overlaysWebView": false
+    }
+  },
+  "android": {
+    "icon": "public/logo.jpg",
+    "splash": {
+      "source": "public/logo.jpg",
+      "backgroundColor": "#0f172a",
+      "resizeMode": "contain"
+    },
+    "permissions": [
+      "INTERNET",
+      "ACCESS_NETWORK_STATE",
+      "WRITE_EXTERNAL_STORAGE",
+      "READ_EXTERNAL_STORAGE"
+    ],
+    "buildTypes": {
+      "release": {
+        "minifyEnabled": true,
+        "proguardFiles": ["proguard-rules.pro"]
+      }
+    }
+  },
+  "ios": {
+    "icon": "public/logo.jpg",
+    "splash": {
+      "source": "public/logo.jpg",
+      "backgroundColor": "#0f172a",
+      "resizeMode": "contain"
+    },
+    "deploymentTarget": "13.0",
+    "buildFlags": "-UseModernBuildSystem=1"
+  }
+}
